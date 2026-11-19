@@ -29,3 +29,11 @@ data/raw/*
 data/private/
 *transcript*
 *consent*
+*.aux
+*.bbl
+*.blg
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+paper/main.pdf.tmp
