@@ -1,0 +1,198 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+% Numbers quoted in the text are generated from the analysis pipeline
+% (python -m src.make_paper_assets); they update automatically with the data.
+\input{numbers.tex}
+
+\begin{document}
+
+\title{Generative AI-Assisted Studying versus Conventional Resources: A Randomized Crossover Design and Reproducible Analysis Pipeline}
+
+\author{\IEEEauthorblockN{Asylzhan Mukhambet}
+\IEEEauthorblockA{\textit{Narxoz University}\\
+Almaty, Kazakhstan}
+\and
+\IEEEauthorblockN{Olzhas Muktarhanuly}
+\IEEEauthorblockA{\textit{Narxoz University}\\
+Almaty, Kazakhstan}}
+
+\maketitle
+
+\begin{abstract}
+Generative AI tools are being adopted rapidly by university students, yet controlled evidence on whether they improve understanding, retention, and study efficiency relative to well-designed conventional resources remains limited. This paper presents the design and a reproducible analysis pipeline of a randomized, counterbalanced crossover study in which each of 20 undergraduate students studies one matched module with a generative AI assistant and another with lecture notes and textbooks. Outcomes are normalized immediate learning gain (primary), seven-day retention, and learning efficiency, analyzed as within-student paired differences with percentile-bootstrap 95\% confidence intervals, permutation tests, and an explicit data-quality guardrail. The open-source pipeline removes warm-up sessions, flags invalid records instead of silently dropping them, and regenerates all tables and figures from raw logs with a fixed random seed. To validate the pipeline end to end, we run it on a synthetic dataset of 80 simulated session records; in this run the AI-assisted condition shows a higher median gain and the paired confidence intervals exclude zero. Because these data are simulated, the numbers demonstrate the method and must not be read as empirical evidence about students. We discuss threats to validity and outline the analysis to be applied once real participant data are collected.
+\end{abstract}
+
+\begin{IEEEkeywords}
+generative AI, learning gain, crossover trial, bootstrap confidence interval, reproducibility, educational technology
+\end{IEEEkeywords}
+
+%==============================================================================
+\section{Introduction}
+Generative AI assistants such as ChatGPT have entered university study routines within a few years, prompting both enthusiasm about personalized support and concern about academic integrity~\cite{baidoo2023,kasneci2023,cotton2024}. Early work was largely conceptual: reviews and position papers outline opportunities and risks but typically do not report controlled learning outcomes~\cite{baidoo2023,kasneci2023}.
+
+Recent controlled studies paint a more nuanced picture. In a randomized crossover trial in undergraduate physics, a purpose-designed AI tutor produced larger learning gains in less time than in-class active learning~\cite{kestin2025}. In contrast, a field experiment with high-school students found that unrestricted GPT-4 access improved practice performance but lowered later unassisted performance, whereas a tutor with safeguards largely avoided the harm~\cite{bastani2025}. Related work on cognitive offloading~\cite{risko2016} and on reduced self-reported critical-thinking effort when users trust generative AI~\cite{lee2025} suggests that \emph{how} the tool is used, rather than its mere availability, may determine whether learning is supported or displaced.
+
+\textbf{Gap.} Three gaps remain. First, controlled within-student evidence against a matched \emph{active} conventional baseline, rather than a no-study control, is scarce outside a few well-resourced settings. Second, few studies report delayed retention and time-normalized efficiency next to immediate gains, although delayed testing is what separates durable learning from momentary performance~\cite{roediger2006}. Third, analysis code and data-quality checks are rarely released, which limits reproducibility; reporting guidance for crossover trials stresses within-participant analysis and transparent participant flow~\cite{dwan2019}.
+
+\textbf{Approach.} We specify a randomized, counterbalanced crossover study at Narxoz University and implement an open analysis pipeline for it. The study asks: \textbf{RQ1} (primary) does AI-assisted studying yield a higher immediate normalized learning gain than conventional resources; \textbf{RQ2} does it improve retention after seven days; and \textbf{RQ3} does it improve learning efficiency?
+
+\textbf{Contributions.} This paper makes four contributions:
+\begin{itemize}
+  \item a pre-specified crossover design with a matched active baseline, a warm-up phase, and three outcomes (Section~\ref{sec:design});
+  \item a formal metric and inference framework based on normalized gain, paired differences, bootstrap intervals, and permutation tests (Sections~\ref{sec:metrics} and~\ref{sec:inference});
+  \item an open, seed-controlled pipeline with warm-up filtering and an error-rate guardrail, documented by an architecture diagram (Fig.~\ref{fig:arch}, Section~\ref{sec:arch});
+  \item an honest end-to-end validation on synthetic data, with an explicit analysis of threats to validity (Sections~\ref{sec:results} and~\ref{sec:limits}).
+\end{itemize}
+
+\textbf{Outline.} Section~\ref{sec:method} describes the methodology, Section~\ref{sec:results} reports the pipeline-validation results, and Section~\ref{sec:limits} discusses limitations and concludes.
+
+%==============================================================================
+\section{Methodology}\label{sec:method}
+
+\subsection{Study Design and Procedure}\label{sec:design}
+The study is a randomized, counterbalanced two-period crossover~\cite{dwan2019} planned for $N=20$ undergraduate students. Each student studies two matched modules (A and B, equal length and difficulty) under two conditions: \emph{AI-assisted} (a generative AI tool used with a standard prompt guide that requests explanations and self-testing rather than final answers) and \emph{conventional} (lecture notes and textbook, no AI). Students are randomly assigned to one of four sequences, AI--A$\rightarrow$Conv--B, AI--B$\rightarrow$Conv--A, Conv--A$\rightarrow$AI--B, and Conv--B$\rightarrow$AI--A, with five students per sequence, which counterbalances order and module. Before the two evaluation sessions, each student completes one \emph{warm-up} session with each tool on a separate practice module to remove interface-unfamiliarity effects. Every session consists of a pre-test, a study period, an immediate post-test, and a delayed test exactly seven days later, all scored 0--10 with one rubric. Participation is voluntary with informed consent; records carry pseudonymous identifiers only (P01--P20), and neither names nor AI chat transcripts are stored in the repository. Table~\ref{tab:params} lists the parameters.
+
+\begin{table}[!t]
+\caption{Study and analysis parameters}\label{tab:params}
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Participants $N$ (planned) & 20 \\
+Sequences (students each) & 4 (5) \\
+Session length cap & 30 min \\
+Delayed test & day 7 \\
+Score range $[0,S_{\max}]$ & 0--10 points \\
+Bootstrap / permutation replicates & 10\,000 / 20\,000 \\
+Random seed & 42 \\
+Error-rate threshold $\rho_{\max}$ & 5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metrics and Hypotheses}\label{sec:metrics}
+Let $S_{\max}=10$, and for student $i$ in condition $c\in\{\mathrm{AI},\mathrm{Conv}\}$ let $\mathit{pre}_i^c$ and $\mathit{post}_i^c$ be the pre- and post-test scores, $d_i^c$ the day-7 score, and $t_i^c$ the study time in minutes. The primary outcome is the normalized gain~\cite{hake1998} of Eq.~\eqref{eq:gain},
+\begin{equation}\label{eq:gain}
+  g_i^c=\frac{\mathit{post}_i^c-\mathit{pre}_i^c}{S_{\max}-\mathit{pre}_i^c},
+\end{equation}
+which is undefined for a pre-test at ceiling; such records are excluded by a predefined rule. Learning efficiency, Eq.~\eqref{eq:eff}, is the raw gain per study minute,
+\begin{equation}\label{eq:eff}
+  e_i^c=\frac{\mathit{post}_i^c-\mathit{pre}_i^c}{t_i^c}.
+\end{equation}
+For each metric $m\in\{g,d,e\}$ the paired difference and its mean, Eq.~\eqref{eq:diff}, are
+\begin{equation}\label{eq:diff}
+  \Delta_i^{(m)}=m_i^{\mathrm{AI}}-m_i^{\mathrm{Conv}},\qquad
+  \bar\Delta^{(m)}=\frac{1}{n}\sum_{i=1}^{n}\Delta_i^{(m)},
+\end{equation}
+and the directional hypotheses of RQ1--RQ3, Eq.~\eqref{eq:hyp}, are
+\begin{equation}\label{eq:hyp}
+  H_0:\ \mu_\Delta\le 0\qquad\text{versus}\qquad H_1:\ \mu_\Delta>0 .
+\end{equation}
+Study time is reported descriptively.
+
+\subsection{Statistical Inference}\label{sec:inference}
+Uncertainty is quantified with the percentile bootstrap~\cite{efron1979}: students are resampled with replacement $B=10\,000$ times, giving resampled mean differences $\mathcal{B}=\{\bar\Delta^{*}_b\}_{b=1}^{B}$, and the 95\% confidence interval (CI), Eq.~\eqref{eq:ci}, is
+\begin{equation}\label{eq:ci}
+  \mathrm{CI}_{95\%}=\bigl[Q_{0.025}(\mathcal{B}),\;Q_{0.975}(\mathcal{B})\bigr],
+\end{equation}
+where $Q_q$ is the $q$-th quantile. One-sided $p$-values come from a paired sign-flip permutation test with the bias-free estimator~\cite{phipson2010} of Eq.~\eqref{eq:perm}
+\begin{equation}\label{eq:perm}
+  p=\frac{1+\#\{b:\bar\Delta_{\varepsilon}^{(b)}\ge\bar\Delta_{\mathrm{obs}}\}}{B_{\mathrm{perm}}+1},\quad
+  \bar\Delta_{\varepsilon}^{(b)}=\frac{1}{n}\sum_{i}\varepsilon_i^{(b)}\Delta_i,
+\end{equation}
+with $\varepsilon_i^{(b)}\in\{-1,+1\}$ drawn independently. The Wilcoxon signed-rank test~\cite{wilcoxon1945} and the paired $t$-test serve as robustness checks, and Cohen's $d_z$~\cite{lakens2013} is the effect size. RQ1 is the primary analysis; RQ2 and RQ3 are secondary and are not corrected for multiplicity. All random procedures use a fixed seed.
+
+\subsection{Pipeline Architecture and Guardrails}\label{sec:arch}
+Fig.~\ref{fig:arch} shows the pipeline and its six metric collection points (MP1--MP6). Session records are logged as JSON lines. Warm-up records are discarded before any statistic is computed. A guardrail layer then validates every evaluation record (required fields present, scores in $[0,S_{\max}]$, $0<t\le 30$ min, delayed test at exactly seven days) and computes the error rate $\rho=N_{\mathrm{invalid}}/N_{\mathrm{checked}}$. Invalid records are logged and excluded explicitly rather than deleted silently, and a student enters the paired analysis only if both of his or her records are valid. The target is $\rho=0$ for real data; the pipeline raises a flag if $\rho>\rho_{\max}$. Code, configuration, unit tests, and a container recipe are available in the public repository \url{github.com/Asylzhan579/ai-learning-effectiveness-narxoz}. Re-running the scripts \texttt{process\_data} and \texttt{make\_paper\_assets} regenerates every number, table, and figure of this paper from the raw log, so replacing the synthetic file with real records updates the manuscript without manual copying.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners=1pt,align=center,font=\scriptsize,minimum height=8.5mm,minimum width=24mm,inner sep=2pt},
+  mp/.style={box,fill=red!10,draw=red!60!black,thick},
+  arr/.style={-{Stealth[length=1.6mm]},thick}]
+  \node[box] (s) {Study session\\AI $\mid$ conventional};
+  \node[mp,right=5mm of s] (t) {Tests \& timer\\MP1--MP4};
+  \node[box,right=5mm of t] (r) {Raw log\\(JSON lines)};
+  \node[mp,below=4mm of r] (g) {Warm-up filter\\+ guardrails MP5};
+  \node[mp,left=5mm of g] (m) {Metrics, paired\\statistics MP6};
+  \node[box,left=5mm of m] (o) {Tables and\\figures};
+  \draw[arr] (s)--(t); \draw[arr] (t)--(r); \draw[arr] (r)--(g); \draw[arr] (g)--(m); \draw[arr] (m)--(o);
+\end{tikzpicture}
+\caption{Pipeline architecture. Shaded boxes are metric collection points: MP1--MP3 pre-, post-, and day-7 scores; MP4 study time; MP5 guardrail error rate; MP6 paired effect with bootstrap CI.}\label{fig:arch}
+\end{figure}
+
+%==============================================================================
+\section{Results and Discussion}\label{sec:results}
+
+\subsection{Experimental Setup}
+To validate the pipeline we generated a \emph{synthetic} dataset that follows the design of Section~\ref{sec:design}: 20 simulated students with two warm-up and two evaluation sessions each, i.e., \nRaw{} records (generator seed 42); Fig.~\ref{fig:dist} shows the resulting outcome distributions.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_distribution.pdf}
+\caption{Distributions per condition: boxes show median and IQR, dots are students, grey lines link the same student, and the diamond marks the mean with its 95\% bootstrap CI (synthetic data).}\label{fig:dist}
+\end{figure*}
+
+The generator builds in a modest advantage for the AI-assisted condition. The results below therefore test whether the pipeline recovers and reports such effects correctly; they do not test whether AI improves learning. Table~\ref{tab:guard} summarizes filtering and guardrail outcomes. Warm-up removal discarded \nWarm{} records: cold-start sessions had a mean study time of \warmTime{} min against \evalTime{} min in evaluation sessions, and \warmOver\% of them exceeded the 30-minute cap, so they would otherwise have violated the guardrail and depressed the gain (mean normalized gain \warmGain{} versus \evalGain{}). One evaluation record carried a deliberately injected out-of-range score (11 on a 0--10 scale). The guardrail flagged it ($\rho=\errRate\%$, below the 5\% threshold), its pair was excluded, and \nPairs{} complete pairs remained.
+
+\begin{table}[!t]
+\caption{Warm-up filtering and guardrail outcomes (synthetic data)}\label{tab:guard}
+\centering
+\footnotesize
+\input{tables/guardrail_table.tex}
+\end{table}
+
+\subsection{Main Results}
+Table~\ref{tab:results} compares the conventional baseline with the AI-assisted condition, and Fig.~\ref{fig:traj} shows score trajectories. For the primary metric (RQ1), the mean normalized gain was \ngAIMean{} (SD \ngAISD) with AI and \ngCvMean{} (SD \ngCvSD) with conventional resources. The paired difference was \ngDiff{} (95\% CI [\ngLo, \ngHi]; $d_z=\ngDz$; permutation \ngP). Medians (p25--p75) were \ngAIMed{} (\ngAIPq--\ngAIPu) and \ngCvMed{} (\ngCvPq--\ngCvPu); the 95th and 99th percentiles of the AI condition were \ngAIPnf{} and \ngAIPnn{}. For the secondary outcomes, the day-7 score differed by \dsDiff{} points (95\% CI [\dsLo, \dsHi]) and efficiency by \efDiff{} points/min (95\% CI [\efLo, \efHi]); AI-assisted study took \stDiff{} min (95\% CI [\stLo, \stHi]) relative to conventional study. The three tests agree (Table~\ref{tab:robust}), so the conclusion does not hinge on a single distributional assumption.
+
+\begin{table}[!t]
+\caption{Baseline (conventional) versus proposed (AI-assisted) condition, mean$\pm$SD, $n=\nPairs$ pairs; $\bar\Delta$ = AI $-$ Conv.}\label{tab:results}
+\centering
+\footnotesize
+\input{tables/results_table.tex}\\[2pt]
+{\scriptsize Synthetic data. Hypothesis tests: Table~\ref{tab:robust}.}
+\end{table}
+
+\begin{table}[!t]
+\caption{Robustness of the paired tests: effect size $d_z$ and one-sided $p$-values (paired $t$, permutation, Wilcoxon; study time two-sided)}\label{tab:robust}
+\centering
+\footnotesize
+\input{tables/robustness_table.tex}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_trajectory.pdf}
+\caption{Mean test score (points) at pre-, post-, and day-7 tests; bars and shaded bands show 95\% bootstrap CIs (synthetic data).}\label{fig:traj}
+\end{figure}
+
+
+
+\subsection{Discussion}
+Within our experimental envelope, the pipeline behaves as intended: it removes cold-start runs, reports the guardrail error rate, and returns paired effects with intervals that exclude zero for RQ1--RQ3 (Table~\ref{tab:results}). The direction (higher gain in less time) is consistent with a well-designed AI tutor~\cite{kestin2025}, and a retention advantage would be compatible with structured self-testing, which our prompt guide elicits~\cite{roediger2006}. This pattern, however, was imposed by the simulator and must not be over-read. With real data, the opposite finding that unguarded AI use can harm unassisted performance~\cite{bastani2025} is a live possibility; the delayed unassisted test and the prompt guide are meant to expose it. Results suggest the analysis is sensitive enough to detect effects of the simulated size with $n=\nPairs$, but this says nothing about their existence in reality. Tail percentiles from $n=\nPairs$ are interpolated and sit close to the sample maximum. An exploratory comparison of AI-first and conventional-first students flagged a possible order effect in the synthetic run ($p=\ordP$, uncorrected, about ten students per group), which motivates modelling sequence and period explicitly on real data. In summary, the simulated RQ1 effect is large on the normalized scale, the RQ2 effect persists after seven days though it is the least precisely estimated (widest relative interval, Table~\ref{tab:results}), and the RQ3 effect combines a higher gain with a shorter study time.
+
+%==============================================================================
+\section{Limitations and Conclusion}\label{sec:limits}
+
+\subsection{Threats to Validity}
+\textbf{Internal.} Carry-over between periods, order and module-difficulty effects, and test sensitization by the pre-test may bias paired differences; counterbalancing mitigates but does not remove them. Unblinded marking and tool-version drift are further risks, so marking should be blinded and software versions recorded. \textbf{External.} A single university, $N=20$, two modules, and a seven-day horizon limit generalization across disciplines, tools, and longer retention intervals. \textbf{Construct.} A 0--10 test captures only part of understanding, and normalized gain is undefined at ceiling. \textbf{Statistical conclusion.} Small samples give wide intervals, secondary tests are unadjusted, and, in this paper, all results come from simulated records.
+
+\subsection{Conclusion and Future Work}
+We specified a randomized crossover design for comparing AI-assisted and conventional studying (RQ1--RQ3) and implemented a reproducible pipeline that filters warm-up runs, tracks an error-rate guardrail, and reports paired effects with bootstrap intervals. On synthetic data the pipeline recovers the simulated effects, which supports its correctness but not any claim about students. Future work will (i) collect real, consented data and replace the synthetic file, (ii) fit mixed-effects models with sequence, period, and module terms, (iii) apply multiplicity correction to RQ2 and RQ3, (iv) add the planned perception questionnaire, and (v) include an unassisted transfer test to probe cognitive offloading~\cite{risko2016}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
