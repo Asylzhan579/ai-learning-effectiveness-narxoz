@@ -1,4 +1,3 @@
-# Task 5
 # Anonymous Peer Review Report — Paper P101
 
 *Locations are given as **page / section / column / paragraph** (L = left column, R = right column; paragraphs are counted from the top of the column). The PDF has no line numbers, so a paragraph or an equation/table/figure number is used instead.*
@@ -17,7 +16,7 @@ The paper reports a pilot survey in which 27 university students, recruited thro
 
 ## 3. Major Comments
 
-### M1. Two unrelated studies are combined in one paper
+### M1. Two unrelated studies are combined in one paper.
 
 *Location:* Abstract (Page 1, L, last third); Introduction, contribution (3) (Page 1, R, ¶1); Section III-C (Page 2, L bottom to R top); Section IV-C (Page 3, L bottom and R); Table II and Fig. 3 (Page 3, R); Conclusion (Page 4, L, ¶2).
 
