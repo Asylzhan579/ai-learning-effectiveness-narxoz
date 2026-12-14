@@ -1,0 +1,211 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{times,amsmath,booktabs,graphicx,cite,url,microtype,balance}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\begin{document}
+\title{AI-Assisted versus Conventional Study:\\ A Crossover Study with 20 University Students}
+\author{\IEEEauthorblockN{Mukhambet Asylzhan and Muktarhanuly Olzhas}
+\IEEEauthorblockA{Narxoz University, Almaty, Kazakhstan\\
+\url{https://github.com/Asylzhan579/ai-learning-effectiveness-narxoz}}}
+\maketitle
+
+\begin{abstract}
+Students increasingly study with generative AI, but better task support does not necessarily mean better learning. We compared AI-assisted study with study from conventional resources in a small within-student, two-period crossover with 20 university students and 40 sessions, using a pre-test, an immediate post-test and a test after seven days. The mean difference (AI minus conventional) in normalized gain, our primary outcome, was $+0.35$ (95\% BCa CI $[-0.03,+1.12]$; exact permutation $p=0.246$); the median difference was zero. The day-7 score was 0.72 points lower after AI-assisted study (CI $[-1.45,-0.23]$; $p=0.034$), but this did not survive Holm correction ($p=0.101$) or adjustment for period and module ($p=0.113$). Within this sample, we found no reliable evidence that AI assistance improves learning. A possible cost for retention should be tested in a larger, balanced study.
+\end{abstract}
+\begin{IEEEkeywords}
+generative AI, learning gain, retention, crossover design, reproducibility
+\end{IEEEkeywords}
+
+\section{Introduction}
+Generative AI assistants can explain a topic, give examples, produce practice questions and answer follow-up questions at any time. This makes them attractive study tools. It also creates a risk: a student may finish a task with help and remember less afterwards. For universities, the practical question is therefore not only whether students feel supported, but what they can do on their own after studying.
+
+\emph{Related work.} A custom-designed AI tutor produced larger learning gains in less time than an active-learning class in a university physics course~\cite{kestin}. In high-school mathematics, unrestricted GPT-4 access helped during practice but lowered scores on a later exam without the tool, while a version with safeguards largely avoided this harm~\cite{bastani}. A randomized trial with 120 undergraduates reported lower retention after 45 days when students studied with ChatGPT~\cite{barcaui}. Together, these results suggest that the design of AI use matters and that immediate and delayed outcomes can differ. Retrieval practice, in which learners recall material from memory, is a well-established way to support later retention~\cite{roediger}; ready explanations may replace part of that practice.
+
+\emph{Research gap.} These studies differ in tool design, comparison condition and test timing. We therefore asked what happens when the same university students study matched modules with and without AI and are tested both immediately and one week later:
+\begin{itemize}
+\item \textbf{RQ1 (primary):} Does normalized immediate gain differ?
+\item \textbf{RQ2:} Does the day-7 score differ?
+\item \textbf{RQ3:} Does learning efficiency differ?
+\end{itemize}
+\emph{Contributions:} (i) a within-student comparison against an active baseline with a delayed test; (ii) an analysis that reports robustness to period, module, pre-test level and multiple testing; (iii) a public pipeline that regenerates every table and result figure from pseudonymous records.
+
+\section{Methodology}
+\subsection{Design and Participants}
+Twenty university students each completed two sessions: one with a generative AI assistant and one with conventional resources (lecture notes or a textbook). The two sessions used different matched modules, A and B~\cite{jones,consort}. Each session had a pre-test, at most 30 minutes of study, an immediate post-test and a delayed test seven days later (Fig.~\ref{fig:design}). Responses were collected with Google Forms, scored from 0 to 10 and stored under participant codes P01--P20. The protocol asked AI users to follow a prompt guide requesting explanations and self-testing.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=2.2mm,
+box/.style={draw,rounded corners=1pt,minimum height=6mm,minimum width=10mm,align=center},
+a/.style={box,fill=blue!12},>=Stealth]
+\node[box] (p1) {Pre};
+\node[a,right=of p1] (s1) {Study\\AI or Conv.};
+\node[box,right=of s1] (q1) {Post};
+\node[box,right=6mm of q1] (d1) {Day 7\\test};
+\draw[->] (p1)--(s1); \draw[->] (s1)--(q1); \draw[->,dashed] (q1)--(d1);
+\node[left=1mm of p1] {Period 1};
+\node[box,below=4mm of p1] (p2) {Pre};
+\node[a,right=of p2] (s2) {Study\\other one};
+\node[box,right=of s2] (q2) {Post};
+\node[box,right=6mm of q2] (d2) {Day 7\\test};
+\draw[->] (p2)--(s2); \draw[->] (s2)--(q2); \draw[->,dashed] (q2)--(d2);
+\node[left=1mm of p2] {Period 2};
+\end{tikzpicture}
+\caption{One student's two periods. Each period uses a different module and condition. The calendar gap between periods is not recorded.}
+\label{fig:design}
+\end{figure}
+
+The planned four-sequence counterbalancing was not achieved. Nine students followed AI-A$\rightarrow$Conv-B, six Conv-A$\rightarrow$AI-B, five AI-B$\rightarrow$Conv-A and none Conv-B$\rightarrow$AI-A. Thus 14 of 20 students used AI first, so condition is partly confounded with period. Module use was nearly balanced (9 AI sessions on A, 11 on B).
+
+\subsection{Materials and Procedure}
+Modules A and B were prepared as matched units with the same test format and marking scale. Within a period the student took the pre-test, studied, and took the post-test; the delayed test followed after seven days. The pre-test shows what the student knew before the session, the post-test what was gained immediately, and the delayed test what remained. The study-time limit of 30 minutes was the same for both conditions.
+
+The active baseline matters. A no-study control would show only that studying helps. Comparing AI with notes or a textbook asks the question a student actually faces: which resource to use for the same available time.
+
+\subsection{Outcomes}
+For student $i$ in condition $c$, normalized gain~\cite{hake}, efficiency and the paired difference are
+\begin{equation}
+g_{ic}=\frac{\mathrm{post}_{ic}-\mathrm{pre}_{ic}}{10-\mathrm{pre}_{ic}},\quad
+e_{ic}=\frac{g_{ic}}{t_{ic}},\quad
+\Delta_i=y_{i,\mathrm{AI}}-y_{i,\mathrm{Conv}},
+\end{equation}
+where $t_{ic}$ is study time in minutes and $y$ is any outcome. Retention is measured by the day-7 score $d$ and also by the change $d-\mathrm{post}$. Study time is described without a hypothesis test in the text.
+
+\subsection{Analysis}
+For RQ1--RQ3 we tested $H_0\!: E[\Delta]=0$ against a two-sided alternative, because AI could help or harm~\cite{bastani}. We report BCa bootstrap intervals (20{,}000 resamples)~\cite{efron}, $d_z=\bar\Delta/s_\Delta$, and an exact sign-flip test over all $2^{20}$ patterns, with paired $t$ and Wilcoxon tests as checks. Holm correction~\cite{holm} covers the three outcomes. To adjust for order and content, we regressed $\Delta_i$ on the period and module differences, coded so that the intercept is the condition effect; a second model added the pre-test or post-test difference. With complete pairs, this removes each student's own level.
+
+Three choices were made after peer review and are therefore exploratory rather than preregistered: two-sided tests, the adjusted models, and a sensitivity analysis without students having any pre-test of 8 or higher, where $g$ becomes unstable.
+
+\subsection{Data Checks and Pipeline}
+Figure~\ref{fig:pipe} shows the path from responses to reported values.
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,node distance=3mm,
+box/.style={draw,rounded corners=1pt,minimum height=8mm,text width=20mm,align=center,fill=black!4}]
+\node[box] (a) {Google Forms responses};
+\node[box,right=of a] (b) {Pseudonymous CSV (P01--P20)};
+\node[box,right=of b] (c) {Validation rules};
+\node[box,below=4mm of c] (d) {Metrics and paired effects};
+\node[box,left=of d] (e) {Sensitivity and Monte Carlo};
+\node[box,left=of e] (f) {Tables, figures, logs};
+\draw[->] (a)--(b); \draw[->] (b)--(c); \draw[->] (c)--(d); \draw[->] (d)--(e); \draw[->] (e)--(f);
+\end{tikzpicture}
+\caption{Analysis pipeline from collected responses to paper outputs.}
+\label{fig:pipe}
+\end{figure}
+The pipeline rejects missing values, scores outside 0--10, study time outside $(0,30]$ minutes, delays other than seven days and duplicate student--condition rows. It flags a condition with more than one rejected record. All 40 records passed, giving 20 complete pairs. Unit tests inject each main error type to confirm that it is rejected. The analysed export contains evaluation sessions only.
+
+\section{Results}
+Table~\ref{tab:results} compares the AI condition with the conventional baseline, and Table~\ref{tab:tests} gives the tests.
+
+\begin{table}[!t]
+\centering
+\caption{Baseline comparison, $n=20$ pairs (mean $\pm$ SD)}
+\label{tab:results}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{tables/results}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Confirmatory outcomes, two-sided tests}
+\label{tab:tests}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/tests}
+\end{table}
+
+\subsection{RQ1: Immediate Gain}
+Mean post-test scores were almost equal (7.08 with AI, 7.00 conventional). The AI sessions started lower on the pre-test (4.33 against 5.20), so raw and normalized gains favoured AI on average. This advantage was uncertain. The median paired difference in $g$ was zero, and two conventional sessions with high pre-tests and much lower post-tests produced $g$ values of $-4.0$ and $-2.2$, which strongly affect the mean. Without students with a pre-test of 8 or higher ($n=16$), the difference shrank to $+0.22$ ($p=0.246$). After adjusting the post-test for period, module and pre-test, the estimate was $-0.44$ points (CI $[-1.08,+0.20]$). We therefore do not reject $H_0$.
+
+\subsection{RQ2: Retention}
+The day-7 score was lower after AI-assisted study. Fig.~\ref{fig:scores} shows that the mean fell by 0.80 points from post-test to day 7 with AI and did not change with conventional study. Table~\ref{tab:adj} shows that the direction stayed negative in every model, but the interval included zero in two of them. The result is a signal for further study, not a confirmed effect.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/scores}
+\caption{Mean score by measurement point with 95\% $t$ intervals ($n=20$ per condition). The intervals describe each condition, not the paired difference.}
+\label{fig:scores}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\caption{Robustness of the day-7 difference (AI $-$ Conv.), $t$ intervals}
+\label{tab:adj}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{tables/adjusted}
+\end{table}
+
+\subsection{Differences by Sequence}
+Table~\ref{tab:seq} splits the paired differences by the order actually followed. The day-7 difference was negative in all three groups. The gain difference was less stable, and the groups are too small for separate tests. The table is descriptive and helps to show why order and module cannot be ignored.
+
+\begin{table}[!t]
+\centering
+\caption{Mean difference (AI $-$ Conv.) by sequence}
+\label{tab:seq}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/sequence}
+\end{table}
+
+\subsection{RQ3: Efficiency and Time}
+Efficiency did not differ reliably (Table~\ref{tab:tests}). AI sessions were 1.2 minutes shorter on average. This difference is small relative to the 30-minute limit, and many recorded times equal 25 minutes, which suggests rounded reporting. Fig.~\ref{fig:paired} shows that students differed widely in all outcomes.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/paired}
+\caption{Per-student differences (AI $-$ conventional). Positive bars mean a higher value with AI; dashed lines show the mean.}
+\label{fig:paired}
+\end{figure*}
+
+\subsection{Calibration of the Analysis}
+A Monte Carlo check~\cite{morris} used 5{,}000 simulated datasets per scenario with $n=20$, normal differences with unit SD and the observed 14:6 order split. These values test the method only and are not study results. Under the null, the $t$ test rejected 4.6\% of the time (Table~\ref{tab:mc}). The percentile bootstrap covered less than its nominal 95\%, so we report BCa intervals. Power was 0.58 for $d_z=0.5$; an effect of about $d_z=0.66$ is needed for 80\% power. A period effect of 0.5 SD biased the unadjusted estimate, while the adjusted model kept the nominal error rate. Neither analysis removes carry-over.
+
+\begin{table}[!t]
+\centering
+\caption{Simulated rejection rate (Rej.) and 95\% interval coverage (Cov.)}
+\label{tab:mc}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{tables/montecarlo}
+\end{table}
+
+\section{Discussion and Limitations}
+\subsection{Interpretation}
+Our results do not show the immediate advantage reported for a purpose-built tutor~\cite{kestin}. The lower day-7 score is in the same direction as the retention loss in~\cite{barcaui} and the weaker unassisted performance after unrestricted GPT-4 use in~\cite{bastani}. One possible explanation is that receiving ready explanations reduces the effort of recalling material, and retrieval practice is known to support retention~\cite{roediger}. We did not measure effort or chat behaviour, so this remains a hypothesis.
+
+The two outcomes can point in different directions because they measure different things. Immediate performance reflects what is accessible right after study, while the delayed test reflects what can still be recalled. A study that stops at the post-test would have reported no difference here. This is why we treat the delayed test as a necessary part of the design, even though our evidence for a difference is weak.
+
+For students, a cautious reading is to follow AI explanations with self-testing without the tool. For instructors, delayed unassisted checks may be more informative than performance during AI-supported work. Our data do not test whether either step helps.
+
+\subsection{Threats to Validity}
+\textbf{Internal.} Order was unbalanced, random assignment cannot be verified from the records, and the gap between periods is unknown, so period and carry-over effects may remain. The sessions also differed in pre-test level.
+
+\textbf{Construct.} The AI condition combines the tool with a prompt guide. Adherence, tool version and chat use are not in the dataset, and the conventional condition had no documented matching self-testing instruction. The effect of AI cannot be separated from the way it was used.
+
+\textbf{Statistical.} With 20 pairs, only fairly large effects are detectable. Normalized gain is unstable for high pre-tests, and the adjusted and sensitivity analyses were added after review.
+
+\textbf{External.} One small group, two modules and a seven-day delay limit generalization to other courses or longer retention.
+
+\subsection{Ethics and Data Responsibility}
+Participants gave consent; the repository holds participant codes and scores, with no names or chat transcripts. A small group can still allow re-identification, so no demographic fields are published. The results should not be used to grade students or to ban or require AI tools.
+
+\section{Conclusion and Future Work}
+In this crossover sample of 20 students, AI-assisted study did not reliably improve immediate gain or efficiency. The day-7 score was lower with AI, but the evidence was weak after multiplicity and design adjustments. Future work should (i) recruit at least the number of students set by a power analysis (about 34 for $d_z=0.5$ at 80\% power), (ii) balance all four sequences with a documented washout, (iii) give both conditions the same self-testing instruction, (iv) record tool version and prompt-guide adherence, and (v) preregister the outcomes and add a longer delayed test.
+
+\section*{Data and Code Availability}
+The pseudonymous records, analysis code, unit tests and output logs are in the repository listed under the title. The command \texttt{python run\_all.py} reproduces the results.
+
+\balance
+\begin{thebibliography}{00}
+\bibitem{kestin} G. Kestin, K. Miller, A. Klales, T. Milbourne, and G. Ponti, ``AI tutoring outperforms in-class active learning: An RCT introducing a novel research-based design in an authentic educational setting,'' \emph{Sci. Rep.}, vol. 15, art. no. 17458, 2025, doi: 10.1038/s41598-025-97652-6.
+\bibitem{bastani} H. Bastani, O. Bastani, A. Sungu, H. Ge, \"O. Kabakc{\i}, and R. Mariman, ``Generative AI without guardrails can harm learning: Evidence from high school mathematics,'' \emph{Proc. Nat. Acad. Sci. USA}, vol. 122, no. 26, art. no. e2422633122, 2025, doi: 10.1073/pnas.2422633122.
+\bibitem{barcaui} A. Barcaui, ``ChatGPT as a cognitive crutch: Evidence from a randomized controlled trial on knowledge retention,'' \emph{Social Sci. Humanities Open}, vol. 12, art. no. 102287, 2025, doi: 10.1016/j.ssaho.2025.102287.
+\bibitem{jones} B. Jones and M. G. Kenward, \emph{Design and Analysis of Cross-Over Trials}, 3rd ed. Boca Raton, FL, USA: CRC Press, 2014.
+\bibitem{consort} K. Dwan, T. Li, D. G. Altman, and D. Elbourne, ``CONSORT 2010 statement: Extension to randomised crossover trials,'' \emph{BMJ}, vol. 366, art. no. l4378, 2019, doi: 10.1136/bmj.l4378.
+\bibitem{hake} R. R. Hake, ``Interactive-engagement versus traditional methods: A six-thousand-student survey of mechanics test data for introductory physics courses,'' \emph{Amer. J. Phys.}, vol. 66, no. 1, pp. 64--74, 1998, doi: 10.1119/1.18809.
+\bibitem{efron} B. Efron and R. J. Tibshirani, \emph{An Introduction to the Bootstrap}. New York, NY, USA: Chapman \& Hall, 1993.
+\bibitem{holm} S. Holm, ``A simple sequentially rejective multiple test procedure,'' \emph{Scand. J. Statist.}, vol. 6, no. 2, pp. 65--70, 1979.
+\bibitem{morris} T. P. Morris, I. R. White, and M. J. Crowther, ``Using simulation studies to evaluate statistical methods,'' \emph{Statist. Med.}, vol. 38, no. 11, pp. 2074--2102, 2019, doi: 10.1002/sim.8086.
+\bibitem{roediger} H. L. Roediger III and J. D. Karpicke, ``Test-enhanced learning: Taking memory tests improves long-term retention,'' \emph{Psychol. Sci.}, vol. 17, no. 3, pp. 249--255, 2006, doi: 10.1111/j.1467-9280.2006.01693.x.
+\end{thebibliography}
+\end{document}
